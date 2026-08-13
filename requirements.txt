@@ -1,0 +1,9 @@
+numpy
+opencv-python
+torch
+tensorflow
+keras
+pandas
+Pillow
+matplotlib
+h5py
