@@ -37,3 +37,8 @@ saved_model.pb
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Third-party sample photos (copyrighted / identifiable people)
+/threat.jpg
+/threat1.jpg
+/nthreat.png

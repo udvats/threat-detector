@@ -1,9 +1,13 @@
-numpy
-opencv-python
-torch
-tensorflow
-keras
-pandas
-Pillow
-matplotlib
-h5py
+# YOLOv3 person detection (all scripts)
+torch>=2.2
+numpy>=1.24
+# OpenCV 5 removed cv2.CascadeClassifier, which threat_detection_haar.py needs
+opencv-python>=4.8,<5
+pillow>=10.0
+
+# detect.py (upstream batch image detector)
+pandas>=2.0
+
+# CNN threat classifier: threat_cnn.py, threat_detection_cnn.py, cnn_testing_for_one_image.py
+# (brings Keras 3). Not needed for threat_detection_haar.py or person_detector.py.
+tensorflow>=2.16

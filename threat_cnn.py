@@ -1,75 +1,61 @@
-from keras.preprocessing.image import ImageDataGenerator
-from keras.models import Sequential
-from keras.layers import Conv2D, MaxPooling2D
-from keras.layers import Activation, Dropout, Flatten, Dense
-from keras import backend as K
-import h5py
+"""Train the threat / no-threat CNN used by threat_detection_cnn.py.
 
-img_width, img_height = 150, 150
-train_data_dir = 'data/train'
-validation_data_dir = 'data/validation'
-nb_train_samples = 1850
-nb_validation_samples = 391
-epochs = 100
-batch_size = 16    
+Expected data layout (not included in the repo):
+    data/train/nthreat/       images of people without a weapon
+    data/train/threat/        images of people holding a weapon
+    data/validation/nthreat/
+    data/validation/threat/
 
-if K.image_data_format() == 'channels_first':
-    input_shape = (3, img_width, img_height)
-else:
-    input_shape = (img_width, img_height, 3)
+Usage:
+    python threat_cnn.py --epochs 100
+"""
+import argparse
 
-model = Sequential()
-model.add(Conv2D(32, (3, 3), input_shape=input_shape))
-model.add(Activation('relu'))
-model.add(MaxPooling2D(pool_size=(2, 2)))
+import keras
+import tensorflow as tf
+from keras import layers
 
-model.add(Conv2D(32, (3, 3)))
-model.add(Activation('relu'))
-model.add(MaxPooling2D(pool_size=(2, 2)))
+from cnn_detector import IMG_SIZE, build_model
 
-model.add(Conv2D(64, (3, 3)))
-model.add(Activation('relu'))
-model.add(MaxPooling2D(pool_size=(2, 2)))
-
-model.add(Flatten())
-model.add(Dense(64))
-model.add(Activation('relu'))
-model.add(Dropout(0.5))
-model.add(Dense(1))
-model.add(Activation('sigmoid'))
-
-model.compile(loss='binary_crossentropy',
-              optimizer='rmsprop',
-              metrics=['accuracy'])
-
-train_datagen = ImageDataGenerator(
-    rescale=1. / 255,
-    shear_range=0.2,
-    zoom_range=0.2,
-    horizontal_flip=True)
-
-test_datagen = ImageDataGenerator(rescale=1. / 255)
+CLASS_NAMES = ["nthreat", "threat"]  # label 0 = no threat, 1 = threat
 
 
-train_generator = train_datagen.flow_from_directory(
-    train_data_dir,
-    target_size=(img_width, img_height),
-    batch_size=batch_size,
-    class_mode='binary')
-
-validation_generator = test_datagen.flow_from_directory(
-    validation_data_dir,
-    target_size=(img_width, img_height),
-    batch_size=batch_size,
-    class_mode='binary')
-
-
-model.fit_generator(
-    train_generator,
-    steps_per_epoch=nb_train_samples // batch_size,
-    epochs=epochs,
-    validation_data=validation_generator,
-    validation_steps=nb_validation_samples // batch_size)
+def load_split(directory, batch_size, shuffle):
+    return keras.utils.image_dataset_from_directory(
+        directory,
+        labels="inferred",
+        label_mode="binary",
+        class_names=CLASS_NAMES,
+        image_size=(IMG_SIZE, IMG_SIZE),
+        batch_size=batch_size,
+        shuffle=shuffle,
+    )
 
 
-model.save('threat_cnn.h5')
+def main():
+    parser = argparse.ArgumentParser(description="Train the threat / no-threat CNN")
+    parser.add_argument("--train-dir", default="data/train")
+    parser.add_argument("--val-dir", default="data/validation")
+    parser.add_argument("--epochs", type=int, default=100)
+    parser.add_argument("--batch-size", type=int, default=16)
+    parser.add_argument("--output", default="threat_cnn.h5")
+    args = parser.parse_args()
+
+    augment = keras.Sequential([layers.RandomFlip("horizontal"), layers.RandomZoom(0.2)])
+    # Scale pixels to 0-1 outside the model, so inference (cnn_detector.py) must do the same.
+    train = (load_split(args.train_dir, args.batch_size, shuffle=True)
+             .map(lambda x, y: (augment(x, training=True) / 255.0, y))
+             .prefetch(tf.data.AUTOTUNE))
+    val = (load_split(args.val_dir, args.batch_size, shuffle=False)
+           .map(lambda x, y: (x / 255.0, y))
+           .prefetch(tf.data.AUTOTUNE))
+
+    model = build_model()
+    model.compile(loss="binary_crossentropy", optimizer="rmsprop", metrics=["accuracy"])
+    model.fit(train, validation_data=val, epochs=args.epochs)
+    model.save(args.output)
+    print(f"Saved model to {args.output}")
+
+
+if __name__ == "__main__":
+    main()

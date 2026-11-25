@@ -239,7 +239,7 @@ if __name__ ==  '__main__':
         for im_num, image in enumerate(imlist[i*batch_size: min((i +  1)*batch_size, len(imlist))]):
             im_id = i*batch_size + im_num
             objs = [classes[int(x[-1])] for x in output if int(x[0]) == im_id]
-            print("{0:20s} predicted in {1:6.3f} seconds".format(image.split("/")[-1], (end - start)/batch_size))
+            print("{0:20s} predicted in {1:6.3f} seconds".format(osp.basename(image), (end - start)/batch_size))
             print("{0:20s} {1:s}".format("Objects Detected:", " ".join(objs)))
             print("----------------------------------------------------------")
         i += 1
@@ -283,8 +283,8 @@ if __name__ ==  '__main__':
 
 
     def write(x, batches, results):
-        c1 = tuple(x[1:3].int())
-        c2 = tuple(x[3:5].int())
+        c1 = tuple(x[1:3].int().tolist())
+        c2 = tuple(x[3:5].int().tolist())
         img = results[int(x[0])]
         cls = int(x[-1])
         label = "{0}".format(classes[cls])
@@ -299,7 +299,7 @@ if __name__ ==  '__main__':
             
     list(map(lambda x: write(x, im_batches, orig_ims), output))
       
-    det_names = pd.Series(imlist).apply(lambda x: "{}/det_{}".format(args.det,x.split("/")[-1]))
+    det_names = pd.Series(imlist).apply(lambda x: osp.join(args.det, "det_" + osp.basename(x)))
     
     list(map(cv2.imwrite, det_names, orig_ims))
     

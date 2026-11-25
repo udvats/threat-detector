@@ -101,8 +101,8 @@ def pred_corner_coord(prediction):
 
 
 def write(x, batches, results, colors, classes):
-    c1 = tuple(x[1:3].int())
-    c2 = tuple(x[3:5].int())
+    c1 = tuple(x[1:3].int().tolist())
+    c2 = tuple(x[3:5].int().tolist())
     img = results[int(x[0])]
     cls = int(x[-1])
     label = "{0}".format(classes[cls])

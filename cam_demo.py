@@ -14,7 +14,7 @@ import argparse
 import pickle as pkl
 
 def get_test_input(input_dim, CUDA):
-    img = cv2.imread("imgs/messi.jpg")
+    img = cv2.imread("dog-cycle-car.png")
     img = cv2.resize(img, (input_dim, input_dim)) 
     img_ =  img[:,:,::-1].transpose((2,0,1))
     img_ = img_[np.newaxis,:,:,:]/255.0
@@ -41,8 +41,8 @@ def prep_image(img, inp_dim):
     return img_, orig_im, dim
 
 def write(x, img):
-    c1 = tuple(x[1:3].int())
-    c2 = tuple(x[3:5].int())
+    c1 = tuple(x[1:3].int().tolist())
+    c2 = tuple(x[3:5].int().tolist())
     cls = int(x[-1])
     label = "{0}".format(classes[cls])
     color = random.choice(colors)

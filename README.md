@@ -28,11 +28,69 @@ The classifier uses:
 6. Dropout for regularization
 7. A sigmoid output for binary classification
 
-The original training configuration used 1,850 training samples and 391 validation samples with image augmentation during training.
+The original training configuration used 1,850 training samples and 391 validation samples with image augmentation during training. On the 391 validation images, the included model correctly classifies about 90% of threat images and about 75% of non-threat images.
 
 ### Haar Cascade Approach
 
 An alternative implementation combines YOLOv3 based person detection with a Haar Cascade classifier applied to detected person regions.
+
+## Setup
+
+Python 3.10 to 3.12 is recommended, because TensorFlow support for newer Python versions tends to lag.
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS / Linux
+pip install -r requirements.txt
+```
+
+Download the pretrained YOLOv3 COCO weights from <https://pjreddie.com/media/files/yolov3.weights>. Save the file in the project root as `yolov3.weights`.
+
+## Usage
+
+Every video script accepts `--video PATH`. If you leave it out, a file picker opens. Press `q` to stop playback.
+
+```bash
+# YOLOv3 + CNN classifier
+python threat_detection_cnn.py --video path/to/video.mp4
+
+# YOLOv3 + Haar Cascade
+python threat_detection_haar.py --video path/to/video.mp4
+
+# Person detection only
+python person_detector.py --video path/to/video.mp4
+
+# Classify a single image with the CNN
+python cnn_testing_for_one_image.py path/to/image.jpg
+```
+
+Useful options:
+
+| Option | Effect |
+| --- | --- |
+| `--threshold` | CNN decision threshold, default 0.5 |
+| `--confidence` | YOLO detection confidence, default 0.5 |
+| `--reso` | Network input size, a multiple of 32, default 416. Lower values run faster. |
+
+Run any script with `-h` to see all options.
+
+## Training the CNN
+
+Place your images in this layout:
+
+```
+data/train/nthreat/
+data/train/threat/
+data/validation/nthreat/
+data/validation/threat/
+```
+
+Then run:
+
+```bash
+python threat_cnn.py --epochs 100 --output threat_cnn.h5
+```
 
 ## Project Structure
 
@@ -50,11 +108,19 @@ Implements the alternative YOLOv3 plus Haar Cascade workflow.
 
 `cnn_detector.py`
 
-Applies the trained CNN to detected person regions.
+Defines the CNN architecture, loads the trained model and applies it to detected person regions.
+
+`cnn_testing_for_one_image.py`
+
+Classifies a single image with the trained CNN.
 
 `person_detector.py`
 
 Handles person detection within video frames.
+
+`yolo_pipeline.py`
+
+Shared YOLOv3 loading, person detection and video playback used by the scripts above.
 
 `draw_program.py`
 
@@ -63,6 +129,10 @@ Renders `THREAT` and `NO THREAT` labels using OpenCV.
 `darknet.py`, `detect.py`, `bbox.py`, `util.py`, `preprocess.py`
 
 Supporting components for the YOLOv3 object detection pipeline.
+
+`video_demo.py`, `cam_demo.py`
+
+The original YOLOv3 demos for detection on a video file and on a webcam.
 
 `cfg/`
 
@@ -98,7 +168,7 @@ YOLOv3
 
 The custom trained CNN model is included in this repository.
 
-The large pretrained `yolov3.weights` file is not included because of GitHub browser upload size limits. Standard YOLOv3 weights should be placed in the project root as `yolov3.weights` when running the original implementation.
+The large pretrained `yolov3.weights` file (237 MB) is not included because it exceeds GitHub's file size limit. See Setup above for the download link.
 
 ## Data
 
@@ -106,11 +176,25 @@ The original image dataset used to train and validate the threat classifier is i
 
 The training code remains available in `threat_cnn.py`.
 
+## 2026 Maintenance Update
+
+The code was updated to run on current versions of its libraries:
+
+- PyTorch 2.x, OpenCV 4.x and Keras 3.
+- OpenCV is pinned below version 5, because OpenCV 5 removed the Haar Cascade classifier.
+
+Bugs fixed in the update:
+
+- **CNN input preprocessing.** It did not match how the model was trained, so almost every person was classified as a threat. Inference now uses RGB input scaled to 0–1, as in training.
+- **CNN video workflow.** It now classifies every person in every frame.
+- **YOLOv3 inference mode.** The model now runs in inference mode.
+- **Frames with no detections.** These are now handled correctly.
+
 ## Attribution
 
-The person detection portion of this project builds on the PyTorch YOLOv3 implementation by Ayoosh Kathuria.
+The person detection portion of this project builds on the PyTorch YOLOv3 implementation by Ayoosh Kathuria, which is in turn based on YOLOv3 by Joseph Redmon and Ali Farhadi.
 
-Original project: `ayooshkathuria/pytorch-yolo-v3`
+Original project: [ayooshkathuria/pytorch-yolo-v3](https://github.com/ayooshkathuria/pytorch-yolo-v3)
 
 The custom threat classification model and the integration of threat classification into the video processing workflow were developed as part of this project.
 
@@ -118,4 +202,4 @@ The custom threat classification model and the integration of threat classificat
 
 This repository represents an experimental computer vision prototype developed for learning and research.
 
-It was not designed or validated for production security, surveillance, policing, or other safety critical applications. Performance can vary substantially depending on video quality, lighting, camera angle, environment, and the visual characteristics of the subject.
+It was not designed or validated for production security, surveillance, policing, or other safety critical applications. Performance can vary substantially depending on video quality, lighting, camera angle, environment, and the visual characteristics of the subject. In testing, the Haar Cascade approach produced frequent false positives on people who were not carrying weapons.

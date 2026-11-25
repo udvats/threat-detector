@@ -6,8 +6,7 @@ import torch.nn as nn
 import torch.nn.functional as F 
 from torch.autograd import Variable
 import numpy as np
-import cv2 
-import matplotlib.pyplot as plt
+import cv2
 from bbox import bbox_iou
 
 def count_parameters(model):
@@ -206,8 +205,10 @@ def write_results(prediction, confidence, num_classes, nms = True, nms_conf = 0.
             else:
                 out = torch.cat(seq,1)
                 output = torch.cat((output,out))
-    
-    return output
+
+    # Newer PyTorch no longer raises on an empty nonzero() above, so make the
+    # "no detections" case explicit instead of returning an uninitialised tensor.
+    return output if write else 0
 
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
@@ -377,5 +378,7 @@ def write_results_half(prediction, confidence, num_classes, nms = True, nms_conf
             else:
                 out = torch.cat(seq,1)
                 output = torch.cat((output,out))
-    
-    return output
+
+    # Newer PyTorch no longer raises on an empty nonzero() above, so make the
+    # "no detections" case explicit instead of returning an uninitialised tensor.
+    return output if write else 0
