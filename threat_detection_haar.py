@@ -42,7 +42,7 @@ def main():
         for box, is_threat in results:
             draw_bb(frame, box, is_threat)
 
-    run_on_video(video, annotate)
+    run_on_video(video, annotate, output=args.output)
 
 
 if __name__ == "__main__":

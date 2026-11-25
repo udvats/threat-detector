@@ -2,6 +2,10 @@
 
 A computer vision prototype that combines person detection with a custom CNN classifier to identify potential visual threats in video.
 
+![Demo: YOLOv3 finds each person and the CNN labels them THREAT or NO THREAT](docs/demo.gif)
+
+*Output of `threat_detection_cnn.py` on a sample video. See [Limitations](#limitations) for where the classifier fails.*
+
 ## Overview
 
 This project was developed in 2019 as an exploration of automated video monitoring using computer vision.
@@ -28,7 +32,7 @@ The classifier uses:
 6. Dropout for regularization
 7. A sigmoid output for binary classification
 
-The original training configuration used 1,850 training samples and 391 validation samples with image augmentation during training. On the 391 validation images, the included model correctly classifies about 90% of threat images and about 75% of non-threat images.
+The original training configuration used 1,850 training samples and 391 validation samples with image augmentation during training. On the 391 validation images, the included model correctly classifies about 90% of threat images and about 75% of non-threat images. It performs considerably worse on real video, as described under Limitations.
 
 ### Haar Cascade Approach
 
@@ -69,6 +73,7 @@ Useful options:
 
 | Option | Effect |
 | --- | --- |
+| `--output` | Also save the annotated video to a file, for example `--output result.mp4` |
 | `--threshold` | CNN decision threshold, default 0.5 |
 | `--confidence` | YOLO detection confidence, default 0.5 |
 | `--reso` | Network input size, a multiple of 32, default 416. Lower values run faster. |
@@ -202,4 +207,12 @@ The custom threat classification model and the integration of threat classificat
 
 This repository represents an experimental computer vision prototype developed for learning and research.
 
-It was not designed or validated for production security, surveillance, policing, or other safety critical applications. Performance can vary substantially depending on video quality, lighting, camera angle, environment, and the visual characteristics of the subject. In testing, the Haar Cascade approach produced frequent false positives on people who were not carrying weapons.
+It was not designed or validated for production security, surveillance, policing, or other safety critical applications. Performance can vary substantially depending on video quality, lighting, camera angle, environment, and the visual characteristics of the subject.
+
+Known weaknesses, measured on sample videos:
+
+- **CNN false positives.** In a film clip with no weapons, the CNN labelled 35 of 48 detected people as threats.
+- **Training data bias.** The threat training images are mostly large photos, with a median size of 600 × 425. The non-threat images are mostly small pedestrian crops, with a median size of 87 × 222. The model appears to have partly learned image size and sharpness instead of the presence of a weapon. Shrinking the video crops to the non-threat image size cut the false positives from 35 to 21 of 48.
+- **Haar Cascade false positives.** The Haar Cascade approach also flagged many unarmed people.
+
+A more balanced dataset, with threat and non-threat examples cropped the same way from similar footage, would be the most important improvement.

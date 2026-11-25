@@ -31,7 +31,7 @@ def main():
         for box, p_threat in zip(people, threat_probabilities(classifier, crops)):
             draw_bb(frame, box, p_threat >= args.threshold)
 
-    run_on_video(video, annotate)
+    run_on_video(video, annotate, output=args.output)
 
 
 if __name__ == "__main__":

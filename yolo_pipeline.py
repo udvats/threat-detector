@@ -23,6 +23,7 @@ def build_arg_parser(description):
     """Command-line options shared by every video script."""
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--video", help="Video file to process. If omitted, a file picker opens.")
+    parser.add_argument("--output", help="Also save the annotated video to this file (.mp4)")
     parser.add_argument("--confidence", type=float, default=0.5,
                         help="Minimum YOLO object confidence (default: 0.5)")
     parser.add_argument("--nms_thresh", type=float, default=0.4,
@@ -109,11 +110,23 @@ def choose_video(path=None):
     return path
 
 
-def run_on_video(path, annotate, window="Threat Detection"):
-    """Call annotate(frame) on every frame of a video and display it. Press q to quit."""
+def run_on_video(path, annotate, window="Threat Detection", output=None):
+    """Call annotate(frame) on every frame of a video and display it. Press q to quit.
+
+    If `output` is given, the annotated frames are also saved to that video file.
+    """
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
         raise SystemExit(f"Cannot open video: {path}")
+
+    writer = None
+    if output:
+        fps = cap.get(cv2.CAP_PROP_FPS) or 25
+        size = (int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
+        writer = cv2.VideoWriter(output, cv2.VideoWriter_fourcc(*"mp4v"), fps, size)
+        if not writer.isOpened():
+            cap.release()
+            raise SystemExit(f"Cannot write video: {output}")
 
     frames = 0
     start = time.time()
@@ -124,11 +137,17 @@ def run_on_video(path, annotate, window="Threat Detection"):
                 break
             annotate(frame)
             frames += 1
+            if writer is not None:
+                writer.write(frame)
             cv2.imshow(window, frame)
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
             print("FPS: {:5.2f}".format(frames / (time.time() - start)), end="\r")
     finally:
         cap.release()
+        if writer is not None:
+            writer.release()
         cv2.destroyAllWindows()
         print()
+        if writer is not None:
+            print(f"Saved annotated video to {output}")

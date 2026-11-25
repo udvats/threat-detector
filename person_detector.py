@@ -19,7 +19,7 @@ def main():
         for box in detect_people(model, frame, use_cuda, args.confidence, args.nms_thresh):
             draw_box(frame, box, "person", PERSON_COLOR)
 
-    run_on_video(video, annotate, window="Person Detection")
+    run_on_video(video, annotate, window="Person Detection", output=args.output)
 
 
 if __name__ == "__main__":
